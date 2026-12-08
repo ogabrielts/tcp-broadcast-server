@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"time"
 )
 
 func InitServer() {
@@ -44,10 +45,12 @@ func handleConn(conn net.Conn) {
 		if _, err := conn.Write(msg); err != nil {
 			log.Fatalf("Write error: %v\n", err)
 		}
-		
-		fmt.Printf("user: %s", msg)
 
-		line := fmt.Sprintf("echo %s", msg)
+
+		now := time.Now()
+		fmt.Printf("(%s) user: %s", now.Format(time.TimeOnly), msg)
+
+		line := fmt.Sprintf("(%s) echo: %s", now.Format(time.TimeOnly), msg)
 		conn.Write([]byte(line))
 	}	
 }

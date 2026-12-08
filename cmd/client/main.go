@@ -1,7 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"broadcast/internal/client"
+)
 
 func main() {
-	fmt.Println("Client side")
+	client.InitClient()
 }
