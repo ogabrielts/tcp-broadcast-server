@@ -2,8 +2,16 @@ package main
 
 import (
 	"broadcast/internal/client"
+	"log"
+	"os"
 )
 
 func main() {
-	client.InitClient()
+	args := os.Args
+
+	if len(args) > 2 {
+		log.Fatalf("Too much arguments.\n")
+	}
+	
+	client.InitClient(args[1])
 }

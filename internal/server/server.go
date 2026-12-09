@@ -1,56 +1,52 @@
 package server
 
 import (
-	"bufio"
 	"fmt"
-	"io"
 	"log"
-	"net"
-	"time"
 )
 
-func InitServer() {
-	listener, err := net.Listen("tcp", ":8000")
-	if err != nil {
-		log.Fatalf("Failed to listen to server: %v\n", err)
-	}
-	defer listener.Close()
-
-	for {
-		conn, err := listener.Accept()
-		if err != nil {
-			log.Printf("Failed to accept connection: %v\n", err)
-			continue
-		}
-
-		go handleConn(conn)
-
+func NewServer() *server {
+	return &server{
+		Users: make(map[*user]bool),
+		Register: make(chan *user),
+		Unregister: make(chan *user),
+		Broadcast: make(chan []byte),
 	}
 }
 
-func handleConn(conn net.Conn) {
-	defer conn.Close()
-
-	reader := bufio.NewReader(conn)
-	
+func (s *server) Run() {
 	for {
-		msg, err := reader.ReadBytes(byte('\n'))
-		if err != nil {
-			if err != io.EOF {
-				log.Fatalf("Read error: %v\n", err)
+		select {
+		case user := <-s.Register:
+			s.Mu.Lock()
+			s.Users[user] = true
+			log.Printf("%s has joined the chat.\n", user.Username)
+			s.Mu.Unlock()
+
+		case user := <-s.Unregister:
+			s.Mu.Lock()
+			if _, ok := s.Users[user]; ok {
+				delete(s.Users, user)
+				close(user.Send)
+				log.Printf("%s has left the chat.\n", user.Username)
 			}
-			return
+			s.Mu.Unlock()
+
+		case msg := <-s.Broadcast:
+			s.Mu.Lock()
+			log.Printf("%s", msg)
+			for user := range s.Users {
+				select {
+				case user.Send<- msg:
+				default:
+					delete(s.Users, user)
+					close(user.Send)
+					log.Printf("Broadcast error. %s has left the chat.\n", user.Username)
+
+					fmt.Fprintf(user.Conn, "%s has left the chat.\n", user.Username)
+				}
+			}
+			s.Mu.Unlock()
 		}
-
-		if _, err := conn.Write(msg); err != nil {
-			log.Fatalf("Write error: %v\n", err)
-		}
-
-
-		now := time.Now()
-		fmt.Printf("(%s) user: %s", now.Format(time.TimeOnly), msg)
-
-		line := fmt.Sprintf("(%s) echo: %s", now.Format(time.TimeOnly), msg)
-		conn.Write([]byte(line))
-	}	
+	}
 }

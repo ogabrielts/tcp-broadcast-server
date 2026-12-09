@@ -2,11 +2,11 @@ package main
 
 import (
 	"broadcast/internal/server"
-	"fmt"
+	"log"
 )
 
 func main() {
-	fmt.Println("This is server side")
+	log.Println("Server started running.")
 
 	server.InitServer()
 }
