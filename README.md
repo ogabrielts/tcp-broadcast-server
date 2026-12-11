@@ -2,8 +2,8 @@
 
 ### Description
 A simple TCP-based broadcast server built in Go, able to handle multiple connected clients simultaneously in a same server.
-Purpose
 
+### Purpose
 This project was built with the goal of understanding networking concepts, with a practical application of how TCP works. This project also helped me understand goroutines and channels strong capabilities to help handle connections and communication.
 
 ### Installation/How to run
